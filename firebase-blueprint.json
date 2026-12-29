@@ -1,0 +1,412 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe Android-Mesh-Browser--Runixlabs user profile and persisted session privacy/routing preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name shown in the Android-Mesh-Browser--Runixlabs header."
+        },
+        "geoPrivacyMode": {
+          "type": "string",
+          "enum": ["coarse", "pinned_only", "disabled"],
+          "description": "Preferred GeoRelay privacy resolution."
+        },
+        "localMeshOptIn": {
+          "type": "boolean",
+          "description": "Whether local BLE/WiFi-Direct/UDP mesh discovery is opted in."
+        },
+        "psiphonActive": {
+          "type": "boolean",
+          "description": "Whether Psiphon SOCKS5 egress is active."
+        },
+        "cloudflareActive": {
+          "type": "boolean",
+          "description": "Whether Cloudflare Tunnel egress is preferred."
+        },
+        "preferredModel": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.1-flash-lite"],
+          "description": "Preferred Gemini model for assistant sessions."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "geoPrivacyMode",
+        "localMeshOptIn",
+        "psiphonActive",
+        "cloudflareActive",
+        "preferredModel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "PII-isolated private account metadata for the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 320,
+          "description": "User email address isolated from public profile."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "AiSession": {
+      "title": "AiSession",
+      "description": "A multi-turn Gemini assistant conversation thread.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Conversation title."
+        },
+        "model": {
+          "type": "string",
+          "enum": ["gemini-4-hydrogen", "gemini-3.1-flash-lite"],
+          "description": "Selected Gemini model."
+        },
+        "systemRole": {
+          "type": "string",
+          "enum": ["architect", "security_auditor", "termux_ops", "general"],
+          "description": "System instruction persona."
+        },
+        "useSearchGrounding": {
+          "type": "boolean",
+          "description": "Whether Google Search grounding is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "title",
+        "model",
+        "systemRole",
+        "useSearchGrounding",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiMessage": {
+      "title": "AiMessage",
+      "description": "Single message inside an AiSession conversation thread.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent AiSession document ID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Message speaker role."
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16000,
+          "description": "Message text content."
+        },
+        "modelUsed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Model identifier used for this message."
+        },
+        "groundingSources": {
+          "type": "array",
+          "description": "Bounded list (max 10) of formatted citation strings (title|uri)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "sessionId",
+        "role",
+        "content",
+        "modelUsed",
+        "groundingSources",
+        "createdAt"
+      ]
+    },
+    "SavedRoute": {
+      "title": "SavedRoute",
+      "description": "User-bookmarked URI and preferred multi-transport routing profile.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "uri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Bookmarked target URI."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Human-readable route title."
+        },
+        "scheme": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "URI protocol scheme."
+        },
+        "preferredTransport": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Preferred transport selected by coordinator."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": ["uid", "uri", "title", "scheme", "preferredTransport", "createdAt"]
+    },
+    "AuditSnapshot": {
+      "title": "AuditSnapshot",
+      "description": "Saved coordinator decision audit snapshot for a URI.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "targetUri": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "Evaluated target URI."
+        },
+        "primaryAgent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Winning specialist agent name."
+        },
+        "selectedTransport": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Selected transport identifier."
+        },
+        "overallScore": {
+          "type": "integer",
+          "description": "Composite coordinator routing score (0-100)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "targetUri",
+        "primaryAgent",
+        "selectedTransport",
+        "overallScore",
+        "createdAt"
+      ]
+    },
+    "TunnelConfig": {
+      "title": "TunnelConfig",
+      "description": "Saved Cloudflare Tunnel ingress configuration profile owned by the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Tunnel profile name."
+        },
+        "tunnelUuid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "Tunnel identifier."
+        },
+        "hostname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "Ingress hostname."
+        },
+        "serviceTarget": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255,
+          "description": "Local origin target URL."
+        },
+        "protocol": {
+          "type": "string",
+          "enum": ["quic", "http2"],
+          "description": "Cloudflared transport protocol."
+        },
+        "edgePop": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 16,
+          "description": "Preferred Cloudflare edge PoP code."
+        },
+        "accessEnabled": {
+          "type": "boolean",
+          "description": "Whether Zero Trust Access policy is enabled."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "standby", "configured"],
+          "description": "Operational tunnel state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "tunnelUuid",
+        "hostname",
+        "serviceTarget",
+        "protocol",
+        "edgePop",
+        "accessEnabled",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Stores user preferences and non-PII Android-Mesh-Browser--Runixlabs settings."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Stores PII-isolated user email metadata."
+    },
+    "/users/{userId}/aiSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/AiSession" },
+      "description": "Stores multi-turn Gemini chat threads owned by the user."
+    },
+    "/users/{userId}/aiSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/AiMessage" },
+      "description": "Stores individual turns of a Gemini chat thread."
+    },
+    "/users/{userId}/savedRoutes/{routeId}": {
+      "schema": { "$ref": "#/entities/SavedRoute" },
+      "description": "Stores user-bookmarked URIs and preferred routing transports."
+    },
+    "/users/{userId}/auditSnapshots/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditSnapshot" },
+      "description": "Stores coordinator routing audit snapshots."
+    },
+    "/users/{userId}/tunnelConfigs/{tunnelId}": {
+      "schema": { "$ref": "#/entities/TunnelConfig" },
+      "description": "Stores saved Cloudflare Tunnel edge profiles."
+    }
+  }
+}

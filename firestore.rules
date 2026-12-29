@@ -1,0 +1,398 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'geoPrivacyMode',
+        'localMeshOptIn',
+        'psiphonActive',
+        'cloudflareActive',
+        'preferredModel',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'geoPrivacyMode',
+        'localMeshOptIn',
+        'psiphonActive',
+        'cloudflareActive',
+        'preferredModel',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+      && data.geoPrivacyMode is string && data.geoPrivacyMode.size() <= 20
+      && data.geoPrivacyMode in ['coarse', 'pinned_only', 'disabled']
+      && data.localMeshOptIn is bool
+      && data.psiphonActive is bool
+      && data.cloudflareActive is bool
+      && data.preferredModel is string && data.preferredModel.size() <= 64
+      && data.preferredModel in ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPrivateInfo(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'email', 'createdAt', 'updatedAt'])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.email is string && data.email.size() >= 3 && data.email.size() <= 320
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAiSession(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'title',
+        'model',
+        'systemRole',
+        'useSearchGrounding',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'title',
+        'model',
+        'systemRole',
+        'useSearchGrounding',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+      && data.model is string && data.model.size() <= 64
+      && data.model in ['gemini-4-hydrogen', 'gemini-3.1-flash-lite']
+      && data.systemRole is string && data.systemRole.size() <= 32
+      && data.systemRole in ['architect', 'security_auditor', 'termux_ops', 'general']
+      && data.useSearchGrounding is bool
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAiMessage(data, userId, sessionId) {
+      return data.keys().hasAll([
+        'uid',
+        'sessionId',
+        'role',
+        'content',
+        'modelUsed',
+        'groundingSources',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'sessionId',
+        'role',
+        'content',
+        'modelUsed',
+        'groundingSources',
+        'createdAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 128
+      && data.sessionId == sessionId
+      && data.role is string && data.role.size() <= 16
+      && data.role in ['user', 'model']
+      && data.content is string && data.content.size() >= 1 && data.content.size() <= 16000
+      && data.modelUsed is string && data.modelUsed.size() >= 1 && data.modelUsed.size() <= 64
+      && data.groundingSources is list
+      && data.groundingSources.size() <= 10
+      && (data.groundingSources.size() == 0 || (data.groundingSources[0] is string && data.groundingSources[0].size() <= 512))
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSavedRoute(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'uri',
+        'title',
+        'scheme',
+        'preferredTransport',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'uri',
+        'title',
+        'scheme',
+        'preferredTransport',
+        'createdAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.uri is string && data.uri.size() >= 1 && data.uri.size() <= 512
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+      && data.scheme is string && data.scheme.size() >= 1 && data.scheme.size() <= 32
+      && data.preferredTransport is string && data.preferredTransport.size() >= 1 && data.preferredTransport.size() <= 64
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAuditSnapshot(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'targetUri',
+        'primaryAgent',
+        'selectedTransport',
+        'overallScore',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'targetUri',
+        'primaryAgent',
+        'selectedTransport',
+        'overallScore',
+        'createdAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.targetUri is string && data.targetUri.size() >= 1 && data.targetUri.size() <= 512
+      && data.primaryAgent is string && data.primaryAgent.size() >= 1 && data.primaryAgent.size() <= 128
+      && data.selectedTransport is string && data.selectedTransport.size() >= 1 && data.selectedTransport.size() <= 64
+      && data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100
+      && data.createdAt is timestamp;
+    }
+
+    function isValidTunnelConfig(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'name',
+        'tunnelUuid',
+        'hostname',
+        'serviceTarget',
+        'protocol',
+        'edgePop',
+        'accessEnabled',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'name',
+        'tunnelUuid',
+        'hostname',
+        'serviceTarget',
+        'protocol',
+        'edgePop',
+        'accessEnabled',
+        'status',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string && data.uid.size() > 0 && data.uid.size() <= 128
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+      && data.tunnelUuid is string && data.tunnelUuid.size() >= 1 && data.tunnelUuid.size() <= 128
+      && data.hostname is string && data.hostname.size() >= 1 && data.hostname.size() <= 255
+      && data.serviceTarget is string && data.serviceTarget.size() >= 1 && data.serviceTarget.size() <= 255
+      && data.protocol is string && data.protocol.size() <= 16
+      && data.protocol in ['quic', 'http2']
+      && data.edgePop is string && data.edgePop.size() >= 2 && data.edgePop.size() <= 16
+      && data.accessEnabled is bool
+      && data.status is string && data.status.size() <= 24
+      && data.status in ['active', 'standby', 'configured']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerified()
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'geoPrivacyMode',
+          'localMeshOptIn',
+          'psiphonActive',
+          'cloudflareActive',
+          'preferredModel',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // PII-isolated private document (/users/{userId}/private/{docId})
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && docId == 'info' && isOwner(userId);
+        allow create: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerified()
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(docId)
+          && docId == 'info'
+          && isVerified()
+          && isOwner(userId)
+          && isValidUserPrivateInfo(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if false;
+      }
+
+      // Multi-turn AI conversation sessions
+      match /aiSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidAiSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidAiSession(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'model',
+            'systemRole',
+            'useSearchGrounding',
+            'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isVerified() && isOwner(userId);
+
+        // Messages subcollection (Master Gate checks parent AiSession)
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(messageId)
+            && isVerified()
+            && isOwner(userId)
+            && isValidAiMessage(incoming(), userId, sessionId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/aiSessions/$(sessionId))
+            && get(/databases/$(database)/documents/users/$(userId)/aiSessions/$(sessionId)).data.uid == userId;
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isVerified() && isOwner(userId);
+        }
+      }
+
+      // Saved routes subcollection (migrated from Cloud SQL)
+      match /savedRoutes/{routeId} {
+        allow get: if isValidId(userId) && isValidId(routeId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(routeId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidSavedRoute(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(routeId) && isVerified() && isOwner(userId);
+      }
+
+      // Audit snapshots subcollection (migrated from Cloud SQL)
+      match /auditSnapshots/{auditId} {
+        allow get: if isValidId(userId) && isValidId(auditId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(auditId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidAuditSnapshot(incoming(), userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(auditId) && isVerified() && isOwner(userId);
+      }
+
+      // Cloudflare tunnel configs subcollection (migrated from Cloud SQL)
+      match /tunnelConfigs/{tunnelId} {
+        allow get: if isValidId(userId) && isValidId(tunnelId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.uid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(tunnelId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidTunnelConfig(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(tunnelId)
+          && isVerified()
+          && isOwner(userId)
+          && isValidTunnelConfig(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(tunnelId) && isVerified() && isOwner(userId);
+      }
+    }
+  }
+}
